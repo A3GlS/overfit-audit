@@ -1,0 +1,37 @@
+"""Packaging guards: development-only files stay out of the source distribution."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+tomllib = pytest.importorskip("tomllib")
+
+PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
+
+
+def test_sdist_excludes_development_files() -> None:
+    if not PYPROJECT.is_file():
+        pytest.skip("pyproject.toml is not available")
+    config = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    exclude = set(config["tool"]["hatch"]["build"]["targets"]["sdist"]["exclude"])
+    required = {
+        "tools",
+        "docs/reviews",
+        "docs/reports",
+        "docs/briefs",
+        "reviews",
+        "AGENTS.md",
+        "docs/SPEC.md",
+    }
+    assert required <= exclude
+
+
+def test_wheel_ships_only_the_package() -> None:
+    if not PYPROJECT.is_file():
+        pytest.skip("pyproject.toml is not available")
+    config = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    assert config["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"] == [
+        "src/overfit_audit"
+    ]

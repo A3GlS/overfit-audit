@@ -96,18 +96,27 @@ def _finite(name: str, value: float) -> float:
     return v
 
 
+def _periods_per_year(value: float) -> float:
+    v = float(value)
+    if not math.isfinite(v) or v <= 0:
+        raise ValueError(f"periods_per_year must be a finite positive number, got {value!r}")
+    return v
+
+
 def annualise(sr: float, periods_per_year: float) -> float:
-    """Convert a per-period Sharpe ratio to annual units (multiply by sqrt(periods))."""
-    if periods_per_year <= 0:
-        raise ValueError("periods_per_year must be positive")
-    return float(sr) * math.sqrt(periods_per_year)
+    """Convert a per-period Sharpe ratio to annual units (multiply by sqrt(periods)).
+
+    Raises ``ValueError`` when ``periods_per_year`` is not finite or not positive.
+    """
+    return float(sr) * math.sqrt(_periods_per_year(periods_per_year))
 
 
 def deannualise(sr: float, periods_per_year: float) -> float:
-    """Convert an annual Sharpe ratio to per-period units (divide by sqrt(periods))."""
-    if periods_per_year <= 0:
-        raise ValueError("periods_per_year must be positive")
-    return float(sr) / math.sqrt(periods_per_year)
+    """Convert an annual Sharpe ratio to per-period units (divide by sqrt(periods)).
+
+    Raises ``ValueError`` when ``periods_per_year`` is not finite or not positive.
+    """
+    return float(sr) / math.sqrt(_periods_per_year(periods_per_year))
 
 
 def sharpe_ratio(returns: Any) -> float:
@@ -339,7 +348,8 @@ def deflated_sharpe_ratio(
     n_trials
         Number of trials tried before selecting it, or an effective number of
         independent trials. Count every variant that was evaluated, including the
-        ones discarded early; an undercount inflates the result.
+        ones discarded early; an undercount inflates the result. A ``bool`` is
+        refused with ``ValueError``.
     sr_variance
         Variance across trials of their per-period Sharpe ratios. Give either this
         or ``trial_sharpes``.
@@ -350,6 +360,8 @@ def deflated_sharpe_ratio(
         How to compute the expected maximum; see :func:`expected_max_standard_normal`.
         Use ``"approx"`` to reproduce numbers from the original paper.
     """
+    if isinstance(n_trials, (bool, np.bool_)):
+        raise ValueError(f"n_trials must be a number of trials, not a bool ({n_trials!r})")
     if (sr_variance is None) == (trial_sharpes is None):
         raise ValueError("give exactly one of sr_variance or trial_sharpes")
     if trial_sharpes is not None:

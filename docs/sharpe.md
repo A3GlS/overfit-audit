@@ -88,6 +88,11 @@ kurtosis $\hat\gamma_4$:
 - **Serial correlation**: the Mertens variance term assumes IID period returns;
   for strongly autocorrelated returns, pair DSR with the stationary-bootstrap
   tests in `overfit_audit.bootstrap`.
+- **Other PSR/DSR variants**: these functions follow the 2012 and 2014 papers
+  (variance term at the observed Sharpe ratio, divided by $T - 1$, IID). Later
+  variants evaluate the variance term at the benchmark, divide by $T$, adjust for
+  autocorrelation and scale the DSR standard error by the standard deviation of
+  the maximum of $N$ standard normals, so their DSR can differ by 0.1 or more.
 
 ## References
 

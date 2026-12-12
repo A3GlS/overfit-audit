@@ -89,8 +89,148 @@ The interval assumes independent replications of the same discovery procedure
 and reflects Monte Carlo uncertainty under the chosen null. Its relevance to
 real returns depends on how closely the null models their properties.
 
+## Same-shape random-trade null
+
+When a market has positive drift, a plain test of $\bar{R} > 0$ or a
+zero-drift synthetic null will call even a randomly timed long-only rule
+"significant". The same-shape random-trade null answers a sharper question:
+would trades with the exact same side, stop, target, holding limit, calendar
+window, and transaction cost have performed as well if placed at random entry
+bars on the **observed** price path?
+
+### Bar rules (`simulate_trades`)
+
+`simulate_trades(trades, high, low, close, cost=0.0)` evaluates each row of
+`trades` (columns `entry`, `side`, `stop`, `target`, `max_bars`) against
+equal-length finite positive price series satisfying
+$\text{low}_t \le \text{close}_t \le \text{high}_t$. `entry` is either a
+0-based bar position or a timestamp present in the price `DatetimeIndex` when
+prices are pandas `Series`. A price `DatetimeIndex` must be strictly
+increasing; duplicate or out-of-order timestamps raise `ValueError`, because
+bar $i + 1$ must come after bar $i$. A missing value (`pd.NA`, `None`, `NaN`)
+in `entry`, `side`, `stop` or `max_bars` raises `ValueError` naming the column
+and row. In `target` only `NaN` means no target; `pd.NA` or `None` there
+raises `ValueError`. Note that pandas turns `None` in a list of floats into
+`NaN` before the library sees it, so `trades["target"] = [0.04, None, 0.04]`
+means no target on row 1; only an object column keeps `None` (and is then
+rejected).
+
+For a trade entering at bar $i$ at price $e = \text{close}_i$, bars
+$k = i + 1, \dots, i + \text{max\_bars}$ are scanned in order with stop
+fraction $s > 0$ and optional target fraction $g > 0$ (or `NaN` for no target):
+
+- **Long** (`side` is `1` or `"long"`): stop level $e(1 - s)$, triggered when
+  $\text{low}_k \le e(1 - s)$; target level $e(1 + g)$, triggered when
+  $\text{high}_k \ge e(1 + g)$.
+- **Short** (`side` is `-1` or `"short"`): stop level $e(1 + s)$, triggered
+  when $\text{high}_k \ge e(1 + s)$; target level $e(1 - g)$, triggered when
+  $\text{low}_k \le e(1 - g)$.
+
+On the first bar $k$ that reaches a barrier:
+
+- If the stop is reached, the trade exits at the stop level with $R = -1$,
+  **even when the same bar also reaches the target** (pessimistic
+  tie-breaking).
+- Otherwise, if the target is reached, the trade exits at the target level
+  with $R = g / s$.
+- If neither level is reached on bars $i + 1, \dots, i + \text{max\_bars}$,
+  the trade exits at $\text{close}_{i + \text{max\_bars}}$ with
+
+$$
+R = \text{side} \cdot \frac{\text{close}_{i + \text{max\_bars}} / e - 1}{s}.
+$$
+
+Round-trip fractional transaction cost `cost` is deducted in $R$ units:
+
+$$
+R_{\text{net}} = R - \frac{\text{cost}}{s}.
+$$
+
+Any trade with $i + \text{max\_bars} > T - 1$ raises `ValueError` naming the
+row.
+
+### Candidate windows and Monte Carlo test (`draw_entries`, `random_trade_null`)
+
+`draw_entries(trades, index, window="month", n_sims=1000, seed=None)` draws
+one candidate entry bar $j$ per trade per simulation, uniformly and
+independently, from all bars satisfying $j + \text{max\_bars} \le T - 1$ that
+lie in the same window as the real entry:
+
+- `window="month"`: same calendar year and month (requires a `DatetimeIndex`).
+- positive integer `w`: same fixed block `entry // w` of `w` bars.
+- `window="all"`: any bar with `max_bars` bars of room.
+
+`random_trade_null(trades, high, low, close, window="month", statistic="mean_r", n_sims=1000, cost=0.0, seed=None)`
+evaluates both the real trades (`observed`) and `n_sims` random-entry
+histories (`null_values`) through the same `simulate_trades` bar rules.
+Supported statistics are `"mean_r"` (mean $R$ per trade), `"total_r"` (sum of
+$R$), and `"sharpe_r"` (mean divided by sample standard deviation with
+`ddof=1`, returning `0.0` when the deviation is zero). The Monte Carlo
+p-value and share of strictly better random histories are
+
+$$
+p = \frac{1 + \#\{\text{null} \ge \text{observed}\}}{n_{\text{sims}} + 1},
+\qquad
+\text{share\_better} = \frac{\#\{\text{null} > \text{observed}\}}{n_{\text{sims}}}.
+$$
+
+Draws are made, and statistics summed, in a fixed trade order (sorted by
+entry bar, then holding limit, side, stop and target), so with the same `seed`
+the result does not depend on the row order of `trades`.
+
+A null value equal to `observed` up to floating-point rounding
+(`numpy.isclose` with `rtol=1e-9`, `atol=1e-12`) is a tie: it counts in the
+p-value and not in `share_better`. Without this, the same trades in another
+row order can change the last bits of the mean and move the p-value.
+`statistic="sharpe_r"` needs at least two trades; with one trade
+`random_trade_null` raises `ValueError`.
+
+```python
+import numpy as np
+import pandas as pd
+from overfit_audit.nulls import gbm, random_trade_null
+
+rng = np.random.default_rng(0)
+dates = pd.date_range("2023-01-01", periods=365, freq="D")
+close = pd.Series(100.0 * np.cumprod(1.0 + gbm(365, mu=0.002, sigma=0.015, seed=rng)), index=dates)
+high = close * (1.0 + np.abs(rng.normal(0.0, 0.006, len(close))))
+low = close * (1.0 - np.minimum(np.abs(rng.normal(0.0, 0.006, len(close))), 0.5))
+
+trades = pd.DataFrame({
+    "entry": dates[[10, 40, 75, 110, 150, 195, 240, 290]],
+    "side": ["long"] * 8,
+    "stop": [0.02] * 8,
+    "target": [0.04] * 8,
+    "max_bars": [10] * 8,
+})
+null = random_trade_null(trades, high, low, close, window="month", n_sims=1000, cost=0.001, seed=0)
+print(null.observed, null.null_mean, null.p_value)
+```
+
+### Pitfalls
+
+- **Fills at the barrier level**: exits fill exactly at the stop or target
+  price, with no gap-through slippage. Include an allowance for slippage and
+  fees in `cost`.
+- **Same-bar stop/target ambiguity**: OHLC bars do not record intrabar order,
+  so any bar touching both stop and target is scored pessimistically as a stop
+  ($R = -1$). Because both observed and simulated trades use the same rule,
+  the comparison remains like for like, though absolute levels can be lower
+  than tick-level fills.
+- **Independent draws**: `draw_entries` samples each trade's entry bar
+  independently within its window. Simulated histories therefore ignore
+  overlapping positions, maximum concurrent position limits, and signal
+  clustering across trades.
+- **Single-rule timing test**: this test asks whether entry timing beats
+  chance for one trade history; it does not adjust for searching over many
+  strategy variants. Combine it with `sharpe.deflated_sharpe_ratio`,
+  `pbo.cscv`, or `bootstrap.spa` when selecting among many rules.
+
 ## References
 
+- Aronson, D. R. (2006). *Evidence-Based Technical Analysis: Applying the
+  Scientific Method and Statistical Inference to Trading Signals*. John Wiley
+  & Sons.
 - Black, F. and Scholes, M. (1973). The pricing of options and corporate
   liabilities. *Journal of Political Economy*, 81(3), 637–654.
 - Bollerslev, T. (1986). Generalized autoregressive conditional
@@ -98,7 +238,9 @@ real returns depends on how closely the null models their properties.
 - Bollerslev, T. (1987). A conditionally heteroskedastic time series model for
   speculative prices and rates of return. *Review of Economics and
   Statistics*, 69(3), 542–547.
-- Politis, D. N. and Romano, J. P. (1994). The stationary bootstrap.
-  *Journal of the American Statistical Association*, 89(428), 1303–1313.
 - Clopper, C. J. and Pearson, E. S. (1934). The use of confidence or fiducial
   limits illustrated in the case of the binomial. *Biometrika*, 26(4), 404–413.
+- Masters, T. (2020). *Permutation and Randomization Tests for Trading System
+  Development: Algorithms in C++*. Independently Published.
+- Politis, D. N. and Romano, J. P. (1994). The stationary bootstrap.
+  *Journal of the American Statistical Association*, 89(428), 1303–1313.

@@ -227,6 +227,13 @@ def reality_check(
     and computes the maximum of sqrt(T) (m* - m). The p-value is the fraction
     of bootstrap maxima at least as large as the observed maximum.
 
+    The test is asymptotic and rejects too often in short samples. On pure
+    noise (three trials, 300 data sets) the share of p-values below 0.05 was
+    0.10 for Reality Check and 0.20 for consistent SPA at T = 10, 0.06 and
+    0.08 at T = 30, and 0.03 and 0.04 at T = 100. Treat p-values from fewer
+    than about 30 periods as unreliable; ``audit`` adds a warning below
+    ``overfit_audit.report.SMALL_SAMPLE_T``.
+
     References
     ----------
     White (2000), A reality check for data snooping, Econometrica 68(5),
@@ -282,6 +289,13 @@ def spa(
     all negative sample means, its consistent version retains only means
     whose z is below -sqrt(2 log log T), and its upper version centers all
     trials at zero. P-values include ties with the observed statistic.
+
+    The test is asymptotic and rejects too often in short samples. On pure
+    noise (three trials, 300 data sets) the share of p-values below 0.05 was
+    0.10 for Reality Check and 0.20 for consistent SPA at T = 10, 0.06 and
+    0.08 at T = 30, and 0.03 and 0.04 at T = 100. Treat p-values from fewer
+    than about 30 periods as unreliable; ``audit`` adds a warning below
+    ``overfit_audit.report.SMALL_SAMPLE_T``.
 
     References
     ----------
@@ -341,6 +355,14 @@ def stepm(
     trials strictly above that critical value and repeat until no additional
     rejection occurs. Adjusted p-values are the running maximum of
     bootstrap tail probabilities in descending statistic order.
+
+    StepM is asymptotic and uses the same studentized bootstrap as SPA. Its
+    small-sample error rate was not measured separately. For Reality Check
+    and consistent SPA on pure noise (three trials, 300 data sets) the share
+    of p-values below 0.05 was 0.10 and 0.20 at T = 10, 0.06 and 0.08 at
+    T = 30, and 0.03 and 0.04 at T = 100. Treat StepM discoveries from fewer
+    than about 30 periods with care; ``audit`` adds a warning below
+    ``overfit_audit.report.SMALL_SAMPLE_T``.
 
     References
     ----------

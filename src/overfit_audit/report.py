@@ -58,7 +58,18 @@ from overfit_audit.sharpe import (
 )
 from overfit_audit.trials import EffectiveTrials, effective_n, trial_sharpes
 
-__all__ = ["AuditReport", "audit"]
+__all__ = ["SMALL_SAMPLE_T", "AuditReport", "audit"]
+
+SMALL_SAMPLE_T: int = 30
+"""Number of return periods below which ``audit`` warns about the bootstrap tests.
+
+Reality Check, SPA and StepM are asymptotic. With fewer than this many periods
+they reject a true null far more often than the nominal level (on pure noise,
+about 10% for Reality Check and 20% for consistent SPA at T = 10 against a
+nominal 5%). Below this length ``audit`` adds one sentence to its notes and
+sets ``AuditReport.small_sample_warning``; it never refuses the input and never
+changes a p-value.
+"""
 
 _Returns: TypeAlias = ArrayLike | pd.DataFrame | pd.Series
 _Benchmark: TypeAlias = ArrayLike | pd.Series
@@ -139,6 +150,16 @@ def _resolve_selected(
     )
 
 
+def _small_sample_warning(n_obs: int) -> str | None:
+    if n_obs >= SMALL_SAMPLE_T:
+        return None
+    return (
+        f"With only {n_obs} periods (fewer than {SMALL_SAMPLE_T}), the Reality Check, SPA and "
+        "StepM p-values are unreliable: these tests reject a true null far more often than the "
+        "nominal level at this length."
+    )
+
+
 def _build_notes(
     *,
     n_obs: int,
@@ -153,6 +174,7 @@ def _build_notes(
     rc_result: RealityCheckResult,
     spa_result: SPAResult,
     stepm_result: StepMResult,
+    small_sample_warning: str | None,
 ) -> list[str]:
     notes: list[str] = []
 
@@ -234,6 +256,9 @@ def _build_notes(
             f"StepM (alpha = {stepm_result.alpha:.2f}) identified no trials beating the benchmark."
         )
 
+    if small_sample_warning is not None:
+        notes.append(small_sample_warning)
+
     return notes
 
 
@@ -278,6 +303,10 @@ class AuditReport:
         Romano-Wolf StepM result.
     notes : list of str
         Short plain-language summary notes derived from the primary metrics.
+    small_sample_warning : str or None
+        Sentence saying that the Reality Check, SPA and StepM p-values are
+        unreliable, set when ``n_obs < SMALL_SAMPLE_T``; otherwise ``None``.
+        The same sentence is the last entry of ``notes``.
     """
 
     selected: Hashable
@@ -296,6 +325,7 @@ class AuditReport:
     spa: SPAResult
     stepm: StepMResult
     notes: list[str]
+    small_sample_warning: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the full audit report to a JSON-safe dictionary.
@@ -322,6 +352,7 @@ class AuditReport:
             "spa": self.spa.to_dict(),
             "stepm": self.stepm.to_dict(),
             "notes": list(self.notes),
+            "small_sample_warning": self.small_sample_warning,
         }
 
     def to_markdown(self) -> str:
@@ -466,6 +497,12 @@ def audit(
     eigenvalue participation ratio is biased downward unless ``N << T``, that
     secondary DSR is optimistic when ``N`` is not much smaller than ``T``.
 
+    Reality Check, SPA and StepM are asymptotic and reject a true null far
+    more often than the nominal level in short samples. When
+    ``T < SMALL_SAMPLE_T`` (30) the report adds a sentence saying that their
+    p-values are unreliable and sets ``small_sample_warning``; the input is
+    not refused and no p-value is changed.
+
     References
     ----------
     Bailey, D. H. and Lopez de Prado, M. (2012). The Sharpe ratio efficient
@@ -577,6 +614,7 @@ def audit(
         seed=rng,
     )
 
+    small_sample_warning = _small_sample_warning(n_obs)
     notes = _build_notes(
         n_obs=n_obs,
         n_observed_trials=n_cols,
@@ -590,6 +628,7 @@ def audit(
         rc_result=rc_result,
         spa_result=spa_result,
         stepm_result=stepm_result,
+        small_sample_warning=small_sample_warning,
     )
 
     return AuditReport(
@@ -609,4 +648,5 @@ def audit(
         spa=spa_result,
         stepm=stepm_result,
         notes=notes,
+        small_sample_warning=small_sample_warning,
     )

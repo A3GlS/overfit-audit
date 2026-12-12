@@ -395,10 +395,15 @@ def load_hyperopt(path: str | os.PathLike[str]) -> pd.DataFrame:
                     f"line {line_no} of {target} is missing 'current_epoch' or 'loss'"
                 )
 
-            row: dict[str, Any] = {
-                "epoch": int(record["current_epoch"]),
-                "loss": float(record["loss"]),
-            }
+            try:
+                epoch = int(record["current_epoch"])
+                loss = float(record["loss"])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"line {line_no} of {target} has an invalid 'current_epoch' or 'loss' "
+                    f"(current_epoch={record['current_epoch']!r}, loss={record['loss']!r})"
+                ) from exc
+            row: dict[str, Any] = {"epoch": epoch, "loss": loss}
             for flag in ("is_best", "is_initial_point", "is_random"):
                 if flag in record:
                     row[flag] = bool(record[flag])

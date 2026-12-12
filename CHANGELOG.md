@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
+### Added
+
+- Claude Code plugin: `.claude-plugin/` and three skills (`audit-search`,
+  `check-lookahead`, `trade-null`) that run the audits from Claude Code.
+- `overfit_audit.nulls`: same-shape random-trade null test (`simulate_trades`,
+  `draw_entries`, `random_trade_null`, and frozen result dataclass `TradeNull`)
+  that holds price drift, calendar window, side, stop, target, holding limit,
+  and round-trip cost fixed while randomising only entry times.
+- `overfit_audit.report.audit`: when `T` is below the new module constant
+  `SMALL_SAMPLE_T` (30), the report adds one note saying that the Reality
+  Check, SPA and StepM p-values are unreliable at this length, and sets the
+  new `AuditReport.small_sample_warning` field (also in `to_dict()`). No input
+  is refused and no p-value changes. `docs/bootstrap.md` and the docstrings of
+  `reality_check`, `spa` and `stepm` give the small-sample rejection rates.
+
+### Changed
+
+- `overfit_audit.sharpe`: `annualise` and `deannualise` raise `ValueError`
+  when `periods_per_year` is not finite or not positive;
+  `deflated_sharpe_ratio` refuses a `bool` for `n_trials`.
+- `overfit_audit.splits.WalkForward`: `anchored` must be a `bool`.
+- `overfit_audit.adapters.freqtrade.load_hyperopt`: a null or invalid
+  `current_epoch` or `loss` raises `ValueError` naming the line.
+- `overfit_audit.nulls`: null values within `numpy.isclose` of the observed
+  statistic (`rtol=1e-9`, `atol=1e-12`) count as ties.
+- `overfit_audit.nulls`: a price `DatetimeIndex` must be strictly increasing
+  (sorted oldest first, no duplicate timestamps); otherwise `ValueError`.
+- `overfit_audit.nulls`: missing values in `entry`, `side`, `stop` and
+  `max_bars` raise `ValueError` naming the column and row; `target` accepts
+  only `NaN` for "no target".
+- `overfit_audit.nulls.random_trade_null`: entries are drawn and statistics
+  summed in a fixed trade order, so results do not depend on the row order of
+  `trades`.
+
 ## [0.1.0] - 2026-12-05
 
 First public release.
@@ -40,5 +76,6 @@ First public release.
 - Module documentation under `docs/`, quick-start example
   `examples/quickstart.py`, `CONTRIBUTING.md`, and `CITATION.cff`.
 
-[Unreleased]: https://github.com/javadzareei/overfit-audit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/javadzareei/overfit-audit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.0
 [0.1.0]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.1.0

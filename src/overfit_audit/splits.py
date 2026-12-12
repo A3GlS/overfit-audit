@@ -41,6 +41,7 @@ class WalkForward:
         Number of rows between test window starts. Defaults to `test_size`.
     anchored : bool, optional
         Keep the training start at row zero. By default it advances by `step`.
+        Must be a `bool`; anything else raises `ValueError`.
     purge : int, optional
         Number of rows removed from the end of each training window.
 
@@ -68,7 +69,9 @@ class WalkForward:
         self.train_size = _row_count(train_size, "train_size", 1)
         self.test_size = _row_count(test_size, "test_size", 1)
         self.step = self.test_size if step is None else _row_count(step, "step", 1)
-        self.anchored = anchored
+        if not isinstance(anchored, (bool, np.bool_)):
+            raise ValueError(f"anchored must be a bool, got {anchored!r}")
+        self.anchored = bool(anchored)
         self.purge = _row_count(purge, "purge")
 
     def split(

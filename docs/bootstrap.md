@@ -89,6 +89,24 @@ that trial, using the bootstrap maximum over the ordered suffix for each
 probability. A p-value or a discovery concerns the supplied family of
 trials and the given benchmark.
 
+## Short samples
+
+All three tests are asymptotic. With few periods they reject a true null far
+more often than the nominal level. On pure noise (three trials, 300 data sets,
+`n_boot=200`) the share of p-values below 0.05 was:
+
+| T | Reality Check | consistent SPA |
+| --- | --- | --- |
+| 10 | 0.10 | 0.20 |
+| 30 | 0.06 | 0.08 |
+| 100 | 0.03 | 0.04 |
+
+These rates were measured for Reality Check and consistent SPA; StepM uses
+the same studentized bootstrap as SPA but was not measured separately. Treat Reality Check, SPA and StepM results from fewer than about 30
+periods as unreliable. The functions do not refuse short samples and do not
+adjust their p-values; `audit` adds a warning to its report when
+`T < overfit_audit.report.SMALL_SAMPLE_T` (30).
+
 ## References
 
 - White, H. (2000). A reality check for data snooping. *Econometrica* 68(5),

@@ -205,3 +205,13 @@ def test_load_hyperopt_fallback_and_errors(tmp_path: Path) -> None:
     corrupt.write_text("{bad json\n", encoding="utf-8")
     with pytest.raises(ValueError, match="invalid JSON"):
         freqtrade.load_hyperopt(corrupt)
+
+
+@pytest.mark.parametrize("field", ["current_epoch", "loss"])
+def test_load_hyperopt_null_epoch_or_loss_names_line(tmp_path: Path, field: str) -> None:
+    good = {"current_epoch": 1, "loss": 0.5}
+    bad = {"current_epoch": 2, "loss": 0.4, field: None}
+    path = tmp_path / "null.fthypt"
+    path.write_text(json.dumps(good) + "\n" + json.dumps(bad) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 2 of"):
+        freqtrade.load_hyperopt(path)

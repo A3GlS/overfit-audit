@@ -76,6 +76,13 @@ print(result.to_markdown())
 - **Effective-N downward bias**: the sample eigenvalue participation ratio is
   biased low unless `N << T`. Treat the effective-N DSR as a secondary
   diagnostic, never as the main pass/fail gate.
+- **Short samples**: Reality Check, SPA and StepM are asymptotic and reject
+  a true null far more often than 5% when `T` is small (about 10% for Reality
+  Check and 20% for consistent SPA at `T = 10`; see `docs/bootstrap.md`). When
+  `T < SMALL_SAMPLE_T` (the module constant `overfit_audit.report.SMALL_SAMPLE_T`,
+  30), `audit()` adds a sentence to the notes saying these p-values are
+  unreliable and sets `small_sample_warning` (also in `to_dict()`). It does not
+  refuse the input or change any p-value.
 - **Single-column input with `n_trials > 1`**: cross-trial Sharpe variance
   cannot be estimated from one return column, so `audit()` raises `ValueError`.
   Use `sharpe.deflated_sharpe_ratio(..., sr_variance=...)` directly if you have

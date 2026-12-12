@@ -274,3 +274,155 @@ load_hyperopt(path) -> pandas.DataFrame                  # one row per epoch
 - `src/overfit_audit/__init__.py` exports the modules `sharpe`, `trials`, `pbo`,
   `bootstrap`, `splits`, `lookahead`, `nulls`, `report`, `adapters` and the
   function `audit` (from `report`); `__version__ = "0.1.0"` when released.
+
+## 12. Version 0.2 additions
+
+Version 0.2 adds two things to the 0.1 API.
+
+### 12.1 `nulls`: same-shape random-trade null
+
+Question it answers: would trades of exactly the same shape, placed at random
+times close to the real ones, have done as well? A plain "mean R > 0" test or
+a zero-drift null calls a long-only rule "significant" in a rising market; this
+null keeps the market's drift, the calendar period, the side, the stop, the
+target, the holding limit and the costs, and moves only the entry time.
+
+```python
+simulate_trades(trades, high, low, close, cost=0.0) -> ndarray            # R per trade
+draw_entries(trades, index, window="month", n_sims=1000, seed=None) -> ndarray  # n_sims x n_trades
+random_trade_null(trades, high, low, close, window="month", statistic="mean_r",
+                  n_sims=1000, cost=0.0, seed=None) -> TradeNull
+```
+
+- `trades`: a pandas DataFrame with one row per trade and columns
+  `entry` (0-based bar position, or a timestamp present in the price index
+  when prices are pandas Series with a DatetimeIndex), `side` (`1`/`"long"` or
+  `-1`/`"short"`), `stop` (stop distance as a positive fraction of the entry
+  price), `target` (positive fraction, or NaN for no target) and `max_bars`
+  (positive integer: time exit after this many bars). A missing value
+  (`pd.NA`, `None`, NaN, NaT) in `entry`, `side`, `stop` or `max_bars` raises
+  `ValueError` naming the column and the row, never a `TypeError`. In
+  `target` only NaN means no target; `pd.NA` or `None` there raises
+  `ValueError` naming the row.
+- `high`, `low`, `close`: equal-length 1-D price arrays or Series (same
+  index). Validation: finite, positive, `low <= close <= high`,
+  `low <= high`; otherwise `ValueError`. A DatetimeIndex (on the prices, or
+  the `index` passed to `draw_entries`) must be strictly increasing: duplicate
+  or out-of-order timestamps raise `ValueError`, whether `entry` holds bar
+  positions or timestamps.
+- Bar rules (`simulate_trades`), for entry bar `i` and entry price
+  `e = close[i]`: bars `i+1 .. i+max_bars` are checked in order. Long: stop
+  level `e * (1 - stop)`, target level `e * (1 + target)`; short: stop
+  `e * (1 + stop)`, target `e * (1 - target)`. In a bar that reaches the stop,
+  the trade exits at the stop level with `R = -1`, even when the same bar also
+  reaches the target (pessimistic, documented). Otherwise a bar that reaches
+  the target exits with `R = target / stop`. If neither happens, the trade
+  exits at `close[i + max_bars]` with `R = side * (close[i+max_bars] / e - 1) / stop`.
+  Exits fill exactly at the level (no gap slippage; put slippage in `cost`).
+  `cost` is the round-trip cost as a fraction of the entry price:
+  `R_net = R - cost / stop`. A trade with `i + max_bars > len(close) - 1`
+  raises `ValueError` naming the row.
+- Candidate entries (`draw_entries`) for a trade are the bars `j` with
+  `j + max_bars <= len(close) - 1` that lie in the same window as the real
+  entry: `window="month"` = same calendar year and month (needs a
+  DatetimeIndex, otherwise `ValueError`); an integer `w` = same block
+  `entry // w` of `w` bars; `"all"` = any bar with room. Every simulation
+  draws one candidate per trade, uniformly and independently. No candidates
+  for a trade -> `ValueError` naming the row. The draws are made in a fixed
+  trade order (sorted by entry, then max_bars, and in `random_trade_null` also
+  side, stop and target), so for a given seed the draws a trade gets, and every
+  result of `random_trade_null`, do not depend on the row order of `trades`.
+- `random_trade_null`: `observed` = statistic of `simulate_trades` on the real
+  trades (same engine, so the comparison is like for like); the null
+  distribution = the same statistic on `n_sims` random histories. Statistics:
+  `"mean_r"` (mean R per trade), `"total_r"` (sum), `"sharpe_r"` (mean / sample
+  standard deviation of R per trade; 0.0 when the deviation is 0).
+  `p_value = (1 + #{null >= observed}) / (n_sims + 1)`;
+  `share_better = #{null > observed} / n_sims`. Null and observed values that
+  are equal up to floating-point rounding (`numpy.isclose`, `rtol=1e-9`,
+  `atol=1e-12`) count as ties: they count in `p_value` and not in
+  `share_better`. The statistics are summed in the same fixed trade order, so
+  the row order of `trades` changes neither number.
+  `"sharpe_r"` needs at least two trades (`ValueError` otherwise).
+- `TradeNull` (frozen): `statistic`, `window`, `observed`, `null_mean`,
+  `null_std`, `null_q05`, `null_q50`, `null_q95`, `p_value`, `share_better`,
+  `n_sims`, `n_trades`, and `null_values` (ndarray, not in `to_dict()`).
+- Speed: precompute R for every candidate bar once per distinct trade shape
+  (side, stop, target, max_bars), vectorised over bars; simulations then only
+  index that table. 50,000 bars, 2,000 trades, 10 shapes and `n_sims=1000`
+  must run in under 10 s on one CPU.
+- References (cite in the docstrings): D. R. Aronson (2006), *Evidence-Based
+  Technical Analysis*, Wiley, on Monte Carlo randomisation of trading rules;
+  T. Masters (2020), *Permutation and Randomization Tests for Trading System
+  Development*.
+- Tests:
+  1. Hand-built paths, each with its exact R: long target, long stop, stop and
+     target in the same bar (stop wins), time exit, and the mirror short case
+     of each; `cost` lowers R by exactly `cost / stop`.
+  2. `random_trade_null(...).observed` equals the statistic of
+     `simulate_trades` on the same trades.
+  3. Same seed, same result; another seed, another null.
+  4. `draw_entries` with `window="month"`: every drawn entry is in the trade's
+     calendar month and leaves `max_bars` bars of room; same for integer
+     windows.
+  5. Calibration (`@pytest.mark.slow`): zero-drift `gbm` prices with real
+     trades placed at random; the rate of `p_value < 0.05` over 200 series has
+     a Clopper-Pearson interval that contains 0.05.
+  6. Drift trap: strong positive drift, long-only trades at random entries.
+     A one-sample t-test of mean R > 0 claims a discovery in most series,
+     while the rate of `p_value < 0.05` from `random_trade_null` stays
+     consistent with 0.05.
+  7. Planted edge: a path that jumps up right after the real entries gives
+     `p_value < 0.01`.
+  8. Every validation error listed above raises `ValueError` with a message
+     that names the problem.
+  9. `json.dumps(result.to_dict())` works.
+  10. Ties: the same trades in shuffled row order give the same
+      `observed`, `p_value` and `share_better` to within 1e-12.
+  11. Descending, unsorted and duplicate DatetimeIndex raise `ValueError` for
+      integer and timestamp entries; missing values raise `ValueError` naming
+      the column and row.
+  12. `draw_entries` is uniform over each trade's candidates (chi-square on
+      bar counts over many draws, fixed seed).
+  13. Row order: for a fixed seed, shuffled trades give identical
+      `observed`, `p_value`, `share_better` and `null_values` for every window
+      and statistic, and `draw_entries` gives each trade the same draws.
+- Docs: a "Same-shape random-trade null" section in `docs/nulls.md`
+  (formulas, the bar rules, pitfalls: fills at the level, same-bar ambiguity,
+  independent draws ignore overlapping positions and position limits), a
+  short README paragraph, and a CHANGELOG entry under "Unreleased".
+
+### 12.2 Claude Code plugin (skills)
+
+The repository doubles as a Claude Code plugin marketplace with one plugin, so
+users can run the audits from Claude Code:
+`/plugin marketplace add javadzareei/overfit-audit`, then
+`/plugin install overfit-audit@overfit-audit`.
+
+- `.claude-plugin/plugin.json`: `name` `overfit-audit`, `version` (same as the
+  package), `description`, `author` (`name` `javadzareei`, `url` the GitHub
+  profile), `homepage` and `repository` (the public repository), `license`
+  `MIT`, `keywords`. No hooks, MCP servers, `bin/` or network access.
+- `.claude-plugin/marketplace.json`: `name` `overfit-audit`, `owner`, and one
+  plugin entry (`name` `overfit-audit`, `source` `"./"`, `description`,
+  `category`).
+- `skills/<name>/SKILL.md`, each with YAML front matter `name` (equal to the
+  folder name, kebab-case) and `description` (at most 1,024 characters; says
+  when to use the skill), then short instructions with one runnable Python
+  example on synthetic data. Skills:
+  - `audit-search`: audit a parameter search from a table of trial returns
+    (`T x N`) with `overfit_audit.audit`, and explain DSR, PBO, Reality Check,
+    SPA and StepM in plain words. It must never call a rule profitable when
+    the audit does not support it, and must say how many trials were really
+    tried (`n_trials`).
+  - `check-lookahead`: run the `lookahead` checks on a user's signal function.
+  - `trade-null`: run `random_trade_null` on a trade list and prices.
+  Each skill tells Claude to `pip install overfit-audit` when the import fails.
+- Tests (`tests/test_plugin.py`): both JSON files parse and have the fields
+  above; plugin name and every skill name are kebab-case and do not contain
+  "claude" or "anthropic"; front matter `name` equals the folder; description
+  length <= 1,024; every fenced `python` block in every `SKILL.md` runs
+  without error and without network (on synthetic data, under 20 s in total).
+- README: an "Use from Claude Code" section with the two commands above.
+- Check: `claude plugin validate .` passes when the Claude Code CLI is
+  available (CI does not need it).

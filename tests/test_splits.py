@@ -122,3 +122,15 @@ def test_cpcv_validates_group_counts_and_gaps() -> None:
         list(cv.split(range(5)))
     with pytest.raises(ValueError, match="n_obs"):
         cv.paths(5)
+
+
+@pytest.mark.parametrize("anchored", ["yes", 1, 0, None, "False"])
+def test_walk_forward_requires_real_bool_anchored(anchored: object) -> None:
+    with pytest.raises(ValueError, match="anchored"):
+        WalkForward(5, 5, anchored=anchored)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("anchored", [True, False, np.bool_(True)])
+def test_walk_forward_accepts_bool_anchored(anchored: bool) -> None:
+    wf = WalkForward(5, 5, anchored=anchored)
+    assert wf.anchored is bool(anchored)

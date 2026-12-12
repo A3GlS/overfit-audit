@@ -4,9 +4,9 @@ Thank you for your interest in contributing to `overfit-audit`.
 
 ## Scope and principles
 
-- **Follow the specification.** Version 0.1 scope, public APIs, and acceptance
-  criteria are defined in [docs/SPEC.md](docs/SPEC.md). Please open an issue to
-  discuss new modules or API changes before implementing them.
+- **Follow the documented scope.** The public APIs and their behaviour are
+  described in the module documentation under [docs/](docs/). Please open an
+  issue to discuss new modules or API changes before implementing them.
 - **Minimal runtime dependencies.** Runtime dependencies are `numpy`, `scipy`,
   and `pandas` only. `arch` is permitted in tests as an independent numerical
   reference, never in runtime code.

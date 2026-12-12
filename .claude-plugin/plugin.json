@@ -1,0 +1,20 @@
+{
+  "name": "overfit-audit",
+  "version": "0.2.0",
+  "description": "Statistical checks for backtest overfitting and look-ahead bias in trading strategies.",
+  "author": {
+    "name": "javadzareei",
+    "url": "https://github.com/javadzareei"
+  },
+  "homepage": "https://github.com/javadzareei/overfit-audit",
+  "repository": "https://github.com/javadzareei/overfit-audit",
+  "license": "MIT",
+  "keywords": [
+    "backtest",
+    "overfitting",
+    "quantitative-finance",
+    "sharpe-ratio",
+    "multiple-testing",
+    "lookahead"
+  ]
+}

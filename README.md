@@ -3,7 +3,7 @@
 Statistical checks for backtest overfitting, for anyone who searches over
 trading strategies or parameters and wants to know whether the winner is real.
 
-> Status: alpha (`0.1.0`). Runtime dependencies: `numpy`, `scipy`,
+> Status: alpha (`0.2.0`). Runtime dependencies: `numpy`, `scipy`,
 > and `pandas` only.
 
 ## What it answers
@@ -21,7 +21,7 @@ common validation bugs:
 | `bootstrap` | Does any trial beat a benchmark after accounting for data snooping and serial correlation? | Politis-White optimal block length, White's Reality Check, Hansen's SPA, Romano-Wolf StepM | [docs/bootstrap.md](docs/bootstrap.md) |
 | `splits` | How do I split time series without label leakage? | Rolling/anchored purged `WalkForward`, `CombinatorialPurgedKFold` with embargo and backtest paths | [docs/splits.md](docs/splits.md) |
 | `lookahead` | Does a signal function peek into the future or depend on history length? | Truncation check, future perturbation check, warm-up sensitivity check | [docs/lookahead.md](docs/lookahead.md) |
-| `nulls` | How often does my whole research pipeline claim a discovery on no-skill data? | GBM, Student-t GARCH(1,1), demeaned stationary block bootstrap, Clopper-Pearson false-positive rate | [docs/nulls.md](docs/nulls.md) |
+| `nulls` | How often does my whole research pipeline claim a discovery on no-skill data, or do my trade entries beat random timing? | GBM, Student-t GARCH(1,1), demeaned stationary block bootstrap, Clopper-Pearson false-positive rate, same-shape random-trade null (`random_trade_null`) | [docs/nulls.md](docs/nulls.md) |
 | `report` | Can I run the core multiple-testing checks together in one call? | `audit()` and `AuditReport` (`to_markdown()`, `to_dict()`) | [docs/report.md](docs/report.md) |
 | `adapters.freqtrade` | *(Experimental)* How do I audit Freqtrade backtests and hyperopt runs? | `load_backtest`, `daily_returns`, `load_hyperopt` (reads output files only; no Freqtrade dependency) | [docs/freqtrade.md](docs/freqtrade.md) |
 
@@ -38,6 +38,21 @@ For development, from a clone of this repository:
 ```bash
 pip install -e ".[dev]"     # adds pytest, arch (reference tests only), ruff, mypy
 ```
+
+## Use from Claude Code
+
+Install this repository as a Claude Code plugin:
+
+```text
+/plugin marketplace add javadzareei/overfit-audit
+/plugin install overfit-audit@overfit-audit
+```
+
+Included skills:
+
+- `audit-search`: Audits a table of strategy trial returns (`T x N`) with `overfit_audit.audit` and explains DSR, PBO, Reality Check, SPA, and StepM in plain words.
+- `check-lookahead`: Runs truncation, future-perturbation, and warm-up checks from `overfit_audit.lookahead` on a signal function to catch look-ahead leakage and history-length sensitivity.
+- `trade-null`: Tests a trade list against same-shape random entries in matching time windows with `overfit_audit.nulls.random_trade_null` to separate entry timing from market drift.
 
 ## Quick start
 
@@ -71,6 +86,35 @@ print(report.to_markdown())
 
 See [examples/quickstart.py](examples/quickstart.py) for the complete runnable
 script (runs in a few seconds).
+
+### Same-shape random-trade null
+
+To test whether a strategy's entry timing beats chance without being fooled by
+market drift, `nulls.random_trade_null` keeps the observed price path,
+calendar window, side, stop, target, holding limit, and round-trip cost fixed,
+and randomises only the entry bars:
+
+```python
+import numpy as np
+import pandas as pd
+from overfit_audit import nulls
+
+rng = np.random.default_rng(0)
+dates = pd.date_range("2023-01-01", periods=365, freq="D")
+close = pd.Series(100.0 * np.cumprod(1.0 + nulls.gbm(365, mu=0.002, sigma=0.015, seed=rng)), index=dates)
+high = close * (1.0 + np.abs(rng.normal(0.0, 0.006, len(close))))
+low = close * (1.0 - np.minimum(np.abs(rng.normal(0.0, 0.006, len(close))), 0.5))
+
+trades = pd.DataFrame({
+    "entry": dates[[10, 40, 75, 110, 150, 195, 240, 290]],
+    "side": ["long"] * 8,
+    "stop": [0.02] * 8,
+    "target": [0.04] * 8,
+    "max_bars": [10] * 8,
+})
+result = nulls.random_trade_null(trades, high, low, close, window="month", n_sims=1000, cost=0.001, seed=0)
+print(f"observed={result.observed:.3f}R, null_mean={result.null_mean:.3f}R, p={result.p_value:.3f}")
+```
 
 Conventions used across all modules:
 
@@ -116,6 +160,9 @@ Conventions used across all modules:
 
 ## References
 
+- Aronson, D. R. (2006). *Evidence-Based Technical Analysis: Applying the
+  Scientific Method and Statistical Inference to Trading Signals*. John Wiley
+  & Sons.
 - Bailey, D. H. and Lopez de Prado, M. (2012). *The Sharpe ratio efficient
   frontier*. Journal of Risk 15(2), 3–44.
 - Bailey, D. H. and Lopez de Prado, M. (2014). *The deflated Sharpe ratio:
@@ -134,6 +181,8 @@ Conventions used across all modules:
   Business and Economic Statistics 23(4), 365–380.
 - Lopez de Prado, M. (2018). *Advances in Financial Machine Learning*,
   Chapters 7 and 12. Wiley.
+- Masters, T. (2020). *Permutation and Randomization Tests for Trading System
+  Development: Algorithms in C++*. Independently Published.
 - Mertens, E. (2002). *Comments on variance of the IID estimator in Lo (2002)*.
   Working paper.
 - Patton, A., Politis, D. N. and White, H. (2009). *Correction to "Automatic

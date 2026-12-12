@@ -30,6 +30,13 @@ logit = ln(w / (1 - w))
 PBO = number of splits with logit <= 0 / number of splits
 ```
 
+With an odd `N` the selected trial can rank exactly at the median, where
+`logit = 0`; such a split counts as overfit. The paper does not settle this
+boundary and some implementations count only ranks strictly below the median,
+which gives a lower PBO when `N` is odd and small. Scores are computed on the
+joined half-sample rows, not averaged over blocks, as in Algorithm 2.3 of the
+paper; for the Sharpe ratio the two are not the same.
+
 The result includes the logits, number of blocks and splits, and number of
 trimmed rows. `is_best` gives the zero-based winning columns, while `is_perf`
 and `oos_perf` give their scores in each split. All split-level arrays use

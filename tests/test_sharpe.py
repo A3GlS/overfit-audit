@@ -202,7 +202,7 @@ def test_inconsistent_moments_are_refused() -> None:
         S.psr_from_stats(2.5, 100, skew=0.0, kurtosis=-1.0)
 
 
-# ---------------------------------------------------------------- edge cases (review GEM-1)
+# ---------------------------------------------------------------- edge cases
 def test_dsr_reproduces_paper_value_with_250_periods() -> None:
     # Bailey and Lopez de Prado (2014) report DSR = 0.9004 for this example, which
     # uses 250 periods per year (the 0.8997 above uses 252).

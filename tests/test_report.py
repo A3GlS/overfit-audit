@@ -179,3 +179,47 @@ def test_audit_validation_errors() -> None:
     dup_df = pd.DataFrame(arr[:, :2], columns=["dup", "dup"])
     with pytest.raises(ValueError, match="multiple times"):
         audit(dup_df, selected="dup", n_boot=50, pbo_blocks=4)
+
+
+def test_small_sample_threshold_constant() -> None:
+    assert report.SMALL_SAMPLE_T == 30
+    assert "SMALL_SAMPLE_T" in report.__all__
+
+
+@pytest.mark.parametrize("t_obs", [5, 10, 29])
+def test_audit_warns_below_small_sample_threshold(t_obs: int) -> None:
+    data = np.random.default_rng(3).normal(0.0, 0.01, size=(t_obs, 3))
+    res = audit(data, n_boot=200, pbo_blocks=4, seed=0)
+    warning = res.small_sample_warning
+    assert warning is not None
+    assert f"{t_obs} periods" in warning
+    assert "Reality Check, SPA and StepM p-values are unreliable" in warning
+    assert res.notes[-1] == warning
+    assert warning in res.to_markdown()
+    payload = json.loads(json.dumps(res.to_dict(), allow_nan=False))
+    assert payload["small_sample_warning"] == warning
+    assert payload["notes"][-1] == warning
+
+
+@pytest.mark.parametrize("t_obs", [30, 200])
+def test_audit_no_warning_at_or_above_threshold(t_obs: int) -> None:
+    data = np.random.default_rng(3).normal(0.0, 0.01, size=(t_obs, 3))
+    res = audit(data, n_boot=200, pbo_blocks=4, seed=0)
+    assert res.small_sample_warning is None
+    assert res.to_dict()["small_sample_warning"] is None
+    assert not any("unreliable" in note for note in res.notes)
+
+
+def test_small_sample_warning_leaves_p_values_unchanged() -> None:
+    data = np.random.default_rng(8).normal(0.0, 0.01, size=(12, 3))
+    res = audit(data, n_boot=300, pbo_blocks=4, seed=4)
+    assert res.small_sample_warning is not None
+    rng = np.random.default_rng(4)
+    rc = overfit_audit.bootstrap.reality_check(data, n_boot=300, seed=rng)
+    sp = overfit_audit.bootstrap.spa(data, n_boot=300, mean_block=rc.mean_block, seed=rng)
+    st = overfit_audit.bootstrap.stepm(
+        data, alpha=0.05, n_boot=300, mean_block=rc.mean_block, seed=rng
+    )
+    assert res.reality_check == rc
+    assert res.spa == sp
+    assert res.stepm.to_dict() == st.to_dict()

@@ -1,0 +1,14 @@
+{
+  "name": "overfit-audit",
+  "owner": {
+    "name": "javadzareei"
+  },
+  "plugins": [
+    {
+      "name": "overfit-audit",
+      "source": "./",
+      "description": "Statistical checks for backtest overfitting and look-ahead bias in trading strategies.",
+      "category": "development"
+    }
+  ]
+}
