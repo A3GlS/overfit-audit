@@ -1,10 +1,51 @@
 # overfit-audit
 
-Statistical checks for backtest overfitting, for anyone who searches over
-trading strategies or parameters and wants to know whether the winner is real.
+[![PyPI](https://img.shields.io/pypi/v/overfit-audit)](https://pypi.org/project/overfit-audit/)
+[![Python](https://img.shields.io/pypi/pyversions/overfit-audit)](https://pypi.org/project/overfit-audit/)
+[![CI](https://github.com/javadzareei/overfit-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/javadzareei/overfit-audit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/javadzareei/overfit-audit/blob/main/LICENSE)
 
-> Status: alpha (`0.2.0`). Runtime dependencies: `numpy`, `scipy`,
-> and `pandas` only.
+**You tried 200 strategies and kept the best one. How much of its Sharpe ratio is luck?**
+
+`overfit-audit` answers that with the standard statistics from the backtest-overfitting literature
+(deflated Sharpe ratio, probability of backtest overfitting, White's Reality Check, Hansen's SPA,
+Romano-Wolf StepM), plus checks for look-ahead leaks and purged walk-forward splits. It needs only
+numpy, scipy and pandas. Status: alpha (`0.2.0`).
+
+```bash
+pip install overfit-audit
+```
+
+### 30-second example
+
+Search 200 moving-average crossover rules on a **pure random walk** (there is no edge to find), keep the
+best one, and audit the search ([full script](https://github.com/javadzareei/overfit-audit/blob/main/examples/quickstart.py)):
+
+```python
+report = audit(pd.DataFrame(trials), n_boot=2000, pbo_blocks=16, seed=0)
+print(report.to_markdown())
+```
+
+The best rule looks decent on its own (per-period Sharpe 0.0405, about 0.64 annualised). The audit says
+it is luck:
+
+| Check | Value | Reads as |
+| --- | --- | --- |
+| Deflated Sharpe ratio (200 trials) | 0.48 | below 0.95: not distinguishable from the best of 200 no-skill trials |
+| Probability of backtest overfitting | 0.58 | the in-sample winner was below the out-of-sample median in 58% of splits |
+| Reality Check p-value | 0.49 | no evidence any rule beats the benchmark |
+| StepM survivors | 0 | no rule survives the multiple-testing correction |
+
+Run the same audit on your own `T x N` table of strategy returns (rows are periods, columns are the
+variants you tried).
+
+### Who it is for
+
+- You optimise parameters or pick among many strategies (Freqtrade, backtesting.py, vectorbt, your own
+  code) and want to know whether the winner is real before trading it.
+- You read Bailey and López de Prado and want tested implementations instead of copying formulas from a
+  paper.
+- You teach or study empirical finance and want examples that show selection bias at work.
 
 ## What it answers
 
@@ -15,15 +56,15 @@ common validation bugs:
 
 | Module | Question | Methods | Docs |
 | --- | --- | --- | --- |
-| `sharpe` | Is the Sharpe ratio above zero, or above what the best of *N* no-skill trials would show? | Probabilistic Sharpe ratio (PSR), deflated Sharpe ratio (DSR), minimum track record length (MinTRL) | [docs/sharpe.md](docs/sharpe.md) |
-| `trials` | How many effectively independent trials are in the search? | Per-period trial Sharpes, eigenvalue participation ratio, correlation clustering | [docs/trials.md](docs/trials.md) |
-| `pbo` | How often does the in-sample winner underperform out of sample? | Combinatorially symmetric cross-validation (CSCV), PBO, rank logits, degradation fit | [docs/pbo.md](docs/pbo.md) |
-| `bootstrap` | Does any trial beat a benchmark after accounting for data snooping and serial correlation? | Politis-White optimal block length, White's Reality Check, Hansen's SPA, Romano-Wolf StepM | [docs/bootstrap.md](docs/bootstrap.md) |
-| `splits` | How do I split time series without label leakage? | Rolling/anchored purged `WalkForward`, `CombinatorialPurgedKFold` with embargo and backtest paths | [docs/splits.md](docs/splits.md) |
-| `lookahead` | Does a signal function peek into the future or depend on history length? | Truncation check, future perturbation check, warm-up sensitivity check | [docs/lookahead.md](docs/lookahead.md) |
-| `nulls` | How often does my whole research pipeline claim a discovery on no-skill data, or do my trade entries beat random timing? | GBM, Student-t GARCH(1,1), demeaned stationary block bootstrap, Clopper-Pearson false-positive rate, same-shape random-trade null (`random_trade_null`) | [docs/nulls.md](docs/nulls.md) |
-| `report` | Can I run the core multiple-testing checks together in one call? | `audit()` and `AuditReport` (`to_markdown()`, `to_dict()`) | [docs/report.md](docs/report.md) |
-| `adapters.freqtrade` | *(Experimental)* How do I audit Freqtrade backtests and hyperopt runs? | `load_backtest`, `daily_returns`, `load_hyperopt` (reads output files only; no Freqtrade dependency) | [docs/freqtrade.md](docs/freqtrade.md) |
+| `sharpe` | Is the Sharpe ratio above zero, or above what the best of *N* no-skill trials would show? | Probabilistic Sharpe ratio (PSR), deflated Sharpe ratio (DSR), minimum track record length (MinTRL) | [docs/sharpe.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/sharpe.md) |
+| `trials` | How many effectively independent trials are in the search? | Per-period trial Sharpes, eigenvalue participation ratio, correlation clustering | [docs/trials.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/trials.md) |
+| `pbo` | How often does the in-sample winner underperform out of sample? | Combinatorially symmetric cross-validation (CSCV), PBO, rank logits, degradation fit | [docs/pbo.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/pbo.md) |
+| `bootstrap` | Does any trial beat a benchmark after accounting for data snooping and serial correlation? | Politis-White optimal block length, White's Reality Check, Hansen's SPA, Romano-Wolf StepM | [docs/bootstrap.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/bootstrap.md) |
+| `splits` | How do I split time series without label leakage? | Rolling/anchored purged `WalkForward`, `CombinatorialPurgedKFold` with embargo and backtest paths | [docs/splits.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/splits.md) |
+| `lookahead` | Does a signal function peek into the future or depend on history length? | Truncation check, future perturbation check, warm-up sensitivity check | [docs/lookahead.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/lookahead.md) |
+| `nulls` | How often does my whole research pipeline claim a discovery on no-skill data, or do my trade entries beat random timing? | GBM, Student-t GARCH(1,1), demeaned stationary block bootstrap, Clopper-Pearson false-positive rate, same-shape random-trade null (`random_trade_null`) | [docs/nulls.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/nulls.md) |
+| `report` | Can I run the core multiple-testing checks together in one call? | `audit()` and `AuditReport` (`to_markdown()`, `to_dict()`) | [docs/report.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/report.md) |
+| `adapters.freqtrade` | *(Experimental)* How do I audit Freqtrade backtests and hyperopt runs? | `load_backtest`, `daily_returns`, `load_hyperopt` (reads output files only; no Freqtrade dependency) | [docs/freqtrade.md](https://github.com/javadzareei/overfit-audit/blob/main/docs/freqtrade.md) |
 
 ## Install
 
@@ -84,7 +125,7 @@ report = audit(pd.DataFrame(trials), n_boot=2000, pbo_blocks=16, seed=0)
 print(report.to_markdown())
 ```
 
-See [examples/quickstart.py](examples/quickstart.py) for the complete runnable
+See [examples/quickstart.py](https://github.com/javadzareei/overfit-audit/blob/main/examples/quickstart.py) for the complete runnable
 script (runs in a few seconds).
 
 ### Same-shape random-trade null
@@ -205,6 +246,23 @@ formulas) and
 reviewed by the maintainer; every formula is tested against published values or
 an independent implementation.
 
+## Related tools
+
+Same author, same goal of honest backtests:
+
+- [vintagelog](https://github.com/javadzareei/vintagelog): point-in-time store for external data, so a
+  backtest never sees a value before it was published.
+- [rawseal](https://github.com/javadzareei/rawseal): crash-safe archive for raw event streams such as
+  market data.
+
+## Contributing
+
+Issues and pull requests are welcome. Start with the
+[good first issues](https://github.com/javadzareei/overfit-audit/labels/good%20first%20issue), read
+[CONTRIBUTING.md](https://github.com/javadzareei/overfit-audit/blob/main/CONTRIBUTING.md), and report
+security problems as described in
+[SECURITY.md](https://github.com/javadzareei/overfit-audit/blob/main/SECURITY.md).
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/javadzareei/overfit-audit/blob/main/LICENSE).
