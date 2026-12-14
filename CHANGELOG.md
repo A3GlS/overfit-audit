@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-14
+
+Documentation and packaging only; no change to the library code.
+
+### Added
+
+- `ROADMAP.md` with the release scope, possible future work and good first
+  issues, and `SECURITY.md` with how to report a vulnerability.
+- Repository and Changelog links in the package metadata, shown on PyPI.
+
+### Changed
+
+- README: opens with the question the library answers, a short example with
+  its real output, badges and a "Who it is for" section. All links are
+  absolute, so they work on the PyPI project page.
+
+### Removed
+
+- `AGENTS.md` and `docs/SPEC.md` from the repository. Neither was part of the
+  published package.
+
 ## [0.2.0] - 2026-12-12
 
 ### Added
@@ -76,6 +97,7 @@ First public release.
 - Module documentation under `docs/`, quick-start example
   `examples/quickstart.py`, `CONTRIBUTING.md`, and `CITATION.cff`.
 
-[Unreleased]: https://github.com/javadzareei/overfit-audit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/javadzareei/overfit-audit/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.0
 [0.1.0]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.1.0
