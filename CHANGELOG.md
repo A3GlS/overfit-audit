@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Reject boolean `total_profit` values when using the hyperopt profit fallback.
+
 ## [0.2.1] - 2026-12-14
 
 Documentation and packaging only; no change to the library code.

@@ -423,10 +423,14 @@ def load_hyperopt(path: str | os.PathLike[str]) -> pd.DataFrame:
                     if value is None or isinstance(value, (bool, int, float)):
                         row[str(key)] = value
 
-            if "profit_total" not in row and isinstance(
-                record.get("total_profit"), (int, float)
-            ):
-                row["profit_total"] = float(record["total_profit"])
+            if "profit_total" not in row:
+                profit = record.get("total_profit")
+                if isinstance(profit, bool):
+                    raise ValueError(
+                        f"line {line_no} of {target} expects numeric 'total_profit', got bool"
+                    )
+                if isinstance(profit, (int, float)):
+                    row["profit_total"] = float(profit)
 
             rows.append(row)
 

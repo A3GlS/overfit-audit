@@ -173,6 +173,15 @@ def test_load_hyperopt_fixture() -> None:
     assert "timeframe" not in df.columns
 
 
+@pytest.mark.parametrize("profit", [True, False])
+def test_load_hyperopt_rejects_boolean_fallback(tmp_path: Path, profit: bool) -> None:
+    path = tmp_path / "invalid.fthypt"
+    record = {"current_epoch": 1, "loss": 0.5, "total_profit": profit}
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1.*total_profit"):
+        freqtrade.load_hyperopt(path)
+
+
 def test_load_hyperopt_fallback_and_errors(tmp_path: Path) -> None:
     minimal = tmp_path / "minimal.fthypt"
     minimal.write_text(
