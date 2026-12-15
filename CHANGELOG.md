@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Interpret integer audit selections as zero-based positions, even with integer column labels.
 - Reject boolean `total_profit` values when using the hyperopt profit fallback.
 - Escape literal backslashes in Markdown report cells so a following pipe stays inside the cell.
 
