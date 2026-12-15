@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Escape literal backslashes in Markdown report cells so a following pipe stays inside the cell.
+
 ## [0.2.1] - 2026-12-14
 
 Documentation and packaging only; no change to the library code.
