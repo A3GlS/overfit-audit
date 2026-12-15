@@ -261,7 +261,13 @@ Same author, same goal of honest backtests:
 
 ## Contributing
 
-Issues and pull requests are welcome. Start with the
+New here? Three ways to help:
+
+- **Try the demo:** [Report what worked or where you got stuck](https://github.com/javadzareei/overfit-audit/issues/10). No pull request needed.
+- **Add an example:** [Plot the PBO diagnostics](https://github.com/javadzareei/overfit-audit/issues/6) using synthetic returns.
+- **Check a convention:** [Work through one tied-rank PBO example](https://github.com/javadzareei/overfit-audit/issues/7).
+
+For other tasks, start with the
 [good first issues](https://github.com/javadzareei/overfit-audit/labels/good%20first%20issue), read
 [CONTRIBUTING.md](https://github.com/javadzareei/overfit-audit/blob/main/CONTRIBUTING.md), and report
 security problems as described in
