@@ -167,6 +167,10 @@ Conventions used across all modules:
 - **Validation**: NaN, infinite values, constant series, and too-short inputs
   raise `ValueError` instead of being silently dropped or filled.
 
+### Audit a Freqtrade Hyperopt run
+
+Try the [offline Freqtrade example](https://github.com/javadzareei/overfit-audit/blob/main/docs/freqtrade.md#run-the-offline-demo): four synthetic Hyperopt epochs and matching backtest exports in, a Markdown audit out. No Freqtrade install, exchange data, or keys.
+
 ## How to read the numbers
 
 - **Per-period Sharpe & PSR(0)**: PSR(0) is the probability that the selected

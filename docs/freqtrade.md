@@ -62,6 +62,36 @@ epoch containing:
   `total_trades`, `profit_total`, `profit_total_abs`, `sharpe`, `sortino`,
   `calmar`, `profit_factor`, `max_drawdown_account`, `wins`, `losses`).
 
+## Run the offline demo
+
+From a checkout of this repository, install the package and run:
+
+```bash
+python -m pip install -e .
+python examples/freqtrade_hyperopt.py
+```
+
+The second command runs offline, without Freqtrade, an exchange account, or
+credentials. It reads two small synthetic files in `examples/data/`. The
+`.fthypt` file supplies the four epochs; the backtest JSON supplies the trades
+that are turned into a 24-day UTC return matrix. Each backtest is labelled
+`epoch_1` through `epoch_4` to make the mapping explicit. For real exports,
+track that mapping yourself; the Hyperopt summaries don't contain daily returns.
+
+Excerpt from the sample output:
+
+| Check | Value | Details |
+| --- | --- | --- |
+| Selected trial | epoch_1 | T = 24, observed N = 4, total n_trials = 4 |
+| DSR (n_trials=4) | 0.7561 | Primary; SR_0 = 0.0591 |
+| PBO (CSCV) | 0.7000 | 6 blocks, 20 splits, prob. OOS loss = 0.2500 |
+
+All fixture backtests share January 1–24, 2024 and start at 1,000 units.
+Days with no closed trade have zero realised return. When adapting this for
+your own exports, verify the actual test windows and each starting balance;
+don't fill missing coverage with zeros. This tiny dataset demonstrates the
+workflow, not statistical significance or whether a strategy is profitable.
+
 ## Example workflow
 
 ```python

@@ -1,0 +1,4 @@
+{"current_epoch": 1, "loss": -0.035, "is_best": true, "params_dict": {"lookback": 5}, "results_metrics": {"total_trades": 20, "profit_total": 0.035}}
+{"current_epoch": 2, "loss": -0.011, "is_best": false, "params_dict": {"lookback": 10}, "results_metrics": {"total_trades": 21, "profit_total": 0.011}}
+{"current_epoch": 3, "loss": -0.019, "is_best": false, "params_dict": {"lookback": 15}, "results_metrics": {"total_trades": 21, "profit_total": 0.019}}
+{"current_epoch": 4, "loss": -0.019, "is_best": false, "params_dict": {"lookback": 20}, "results_metrics": {"total_trades": 20, "profit_total": 0.019}}
