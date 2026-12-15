@@ -41,8 +41,9 @@ variants you tried).
 
 ### Who it is for
 
-- You optimise parameters or pick among many strategies (Freqtrade, backtesting.py, vectorbt, your own
-  code) and want to know whether the winner is real before trading it.
+- You compare strategies or tune parameters. Freqtrade has an experimental adapter.
+  For backtesting.py, vectorbt and other frameworks, pass a table of per-period returns
+  with one column per trial and one row per time period.
 - You read Bailey and López de Prado and want tested implementations instead of copying formulas from a
   paper.
 - You teach or study empirical finance and want examples that show selection bias at work.
@@ -105,6 +106,7 @@ return matrix with `audit(...)`:
 import numpy as np
 import pandas as pd
 from overfit_audit import audit, nulls
+from overfit_audit.trials import effective_n
 
 asset_returns = nulls.gbm(n_obs=1200, mu=0.0, sigma=0.01, seed=0)
 prices = pd.Series(np.cumprod(1.0 + asset_returns))
@@ -121,7 +123,9 @@ for fast in fast_windows:
         pos = np.where(f_ma[warmup - 1 : -1] > s_ma[warmup - 1 : -1], 1.0, -1.0)
         trials[f"ma_{fast}_{slow}"] = pos * asset_returns[warmup:]
 
-report = audit(pd.DataFrame(trials), n_boot=2000, pbo_blocks=16, seed=0)
+returns = pd.DataFrame(trials)
+print(f"Effective independent trials: {effective_n(returns).n_eff:.2f} of {returns.shape[1]}")
+report = audit(returns, n_boot=2000, pbo_blocks=16, seed=0)
 print(report.to_markdown())
 ```
 
