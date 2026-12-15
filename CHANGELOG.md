@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Reject boolean `total_profit` values when using the hyperopt profit fallback.
+- Escape literal backslashes in Markdown report cells so a following pipe stays inside the cell.
 
 ## [0.2.1] - 2026-12-14
 
