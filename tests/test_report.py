@@ -13,6 +13,11 @@ from overfit_audit import audit, report
 from overfit_audit.report import AuditReport
 
 
+def test_markdown_escapes_backslashes_before_table_separators() -> None:
+    assert report._escape_md(r"a\|b") == r"a\\\|b"
+    assert report._escape_md("a|b\nc") == r"a\|b c"
+
+
 def test_package_exports() -> None:
     expected = {
         "sharpe",

@@ -93,7 +93,7 @@ def _json_label(label: Hashable) -> Any:
 
 
 def _escape_md(text: str) -> str:
-    return text.replace("|", "\\|").replace("\n", " ")
+    return text.replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
 
 
 def _resolve_selected(
