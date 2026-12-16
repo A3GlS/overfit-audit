@@ -24,6 +24,10 @@ independent trials are represented by the observed columns. It returns an
 cluster labels when applicable. Its `to_dict()` method produces a JSON-safe
 dictionary. Both methods return 1 for a single trial.
 
+With multiple trials and only two periods, every pair of varying columns
+has correlation +1 or -1. Both methods issue a `UserWarning` and return
+the computed count.
+
 - With `method="eigen"`, compute the participation ratio of the eigenvalues
   $\lambda_i$ of the sample Pearson correlation matrix $R$.
 

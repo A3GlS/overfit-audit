@@ -3,8 +3,8 @@
 `cscv(returns, n_blocks=16, metric="sharpe")` estimates how often the trial
 selected in sample ranks at or below the median out of sample. The return
 matrix has periods in rows, ordered oldest first, and trials in columns.
-A one-dimensional array or Series represents one trial. The result preserves
-DataFrame column labels in `trial_names`.
+Supply at least two trial columns. The result preserves DataFrame column
+labels in `trial_names`.
 
 ## Splits and scores
 
@@ -56,8 +56,8 @@ negative out-of-sample score.
 - PBO measures relative performance. Use the out-of-sample scores or
   `prob_oos_loss` to examine absolute performance. For a custom metric,
   the loss probability is meaningful when zero separates loss from gain.
-- A single trial is always at the rank midpoint, so the formula gives
-  `pbo = 1`. Compare more than one trial to interpret PBO.
+- A single trial is always at the rank midpoint. Since there is no selection
+  to evaluate, `cscv` raises `ValueError` for a single column or 1-D input.
 - More blocks increase the number of splits quickly and make each block
   shorter. A constant trial within any half-sample makes its Sharpe ratio
   undefined and raises a validation error.

@@ -94,9 +94,16 @@ def test_complete_linkage_enforces_correlation_for_every_pair() -> None:
 
 
 @pytest.mark.parametrize("method", ["eigen", "clusters"])
+def test_effective_count_warns_with_two_periods(method: Literal["eigen", "clusters"]) -> None:
+    with pytest.warns(UserWarning, match="two periods"):
+        result = effective_n([[1, 2], [2, 1]], method=method)
+    assert result.n_eff == (1.0 if method == "eigen" else 2.0)
+
+
+@pytest.mark.parametrize("method", ["eigen", "clusters"])
 def test_effective_count_is_bounded(method: Literal["eigen", "clusters"]) -> None:
     rng = np.random.default_rng(13)
-    for n_periods, n_trials in [(2, 8), (6, 20), (10, 2), (75, 15)]:
+    for n_periods, n_trials in [(3, 8), (6, 20), (10, 2), (75, 15)]:
         returns = rng.normal(size=(n_periods, n_trials))
         result = effective_n(returns, method=method)
         assert 1.0 <= result.n_eff <= n_trials
