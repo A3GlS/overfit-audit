@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from math import sqrt
 from typing import Literal
+from warnings import warn
 
 import numpy as np
 import pandas as pd
@@ -116,6 +117,12 @@ def effective_n(
     EffectiveTrials
         The effective count in [1, N], where N is the number of trial columns.
 
+    Warns
+    -----
+    UserWarning
+        If multiple trials have only two periods, every pair has perfect
+        positive or negative correlation.
+
     Notes
     -----
     For eigenvalues lambda of the trial correlation matrix, the participation
@@ -151,6 +158,12 @@ def effective_n(
     n_trials = values.shape[1]
     if n_trials == 1:
         return EffectiveTrials(1.0, n_trials, method, [1] if method == "clusters" else None)
+    if values.shape[0] == 2:
+        warn(
+            "With only two periods, all trial correlations are +1 or -1. "
+            "Supply more periods for a meaningful effective trial count.",
+            stacklevel=2,
+        )
 
     correlation = np.corrcoef(values - values[0], rowvar=False)
     # Remove roundoff at the endpoints so perfect correlations survive a threshold of one.

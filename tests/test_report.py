@@ -113,6 +113,30 @@ def test_audit_selected_by_name_and_index() -> None:
     assert r_arr_idx.to_dict() == r_arr_name.to_dict()
 
 
+@pytest.mark.parametrize("selected", [0, np.int64(0)])
+def test_audit_selects_by_position_when_integer_labels_are_shuffled(
+    selected: int | np.integer,
+) -> None:
+    rng = np.random.default_rng(29)
+    data = rng.normal(0.0, 0.01, size=(80, 3))
+    df = pd.DataFrame(data, columns=[2, 0, 1])
+    named = df.set_axis(["first", "second", "third"], axis=1)
+
+    result = audit(df, selected=selected, n_boot=50, pbo_blocks=4, seed=0)
+    expected = audit(named, selected="first", n_boot=50, pbo_blocks=4, seed=0)
+
+    assert result.selected == 2
+    assert result.sharpe == expected.sharpe
+
+
+def test_audit_rejects_out_of_range_position_even_if_it_is_a_label() -> None:
+    rng = np.random.default_rng(29)
+    df = pd.DataFrame(rng.normal(0.0, 0.01, size=(80, 3)), columns=[7, 0, 1])
+
+    with pytest.raises(ValueError, match="selected index 7 is out of range"):
+        audit(df, selected=7, n_boot=50, pbo_blocks=4, seed=0)
+
+
 def test_audit_skips_pbo_when_short_or_single_column() -> None:
     rng = np.random.default_rng(11)
     short = rng.normal(0.0, 0.01, size=(40, 4))

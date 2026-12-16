@@ -74,13 +74,13 @@ def test_cscv_all_metric_scores_tied() -> None:
     assert result.degradation_intercept == pytest.approx(0.1)
 
 
-def test_cscv_single_series_and_numeric_labels() -> None:
-    result = cscv(pd.Series([1, 2, 3, 4], name="strategy"), n_blocks=4)
-    assert result.trial_names == ["trial_0"]
-    assert result.pbo == 1
-    np.testing.assert_array_equal(result.is_best, np.zeros(6, dtype=int))
-    np.testing.assert_array_equal(result.logits, np.zeros(6))
+@pytest.mark.parametrize("returns", [pd.Series([1, 2, 3, 4]), np.arange(4).reshape(4, 1)])
+def test_cscv_rejects_one_trial(returns: pd.Series | np.ndarray) -> None:
+    with pytest.raises(ValueError, match="at least two trials"):
+        cscv(returns, n_blocks=4)
 
+
+def test_cscv_preserves_numeric_labels() -> None:
     frame = pd.DataFrame([[1, 4], [2, 3], [3, 2], [4, 1]], columns=[7, pd.Timestamp("2025-01-01")])
     result = cscv(frame, n_blocks=4)
     assert result.trial_names == [7, pd.Timestamp("2025-01-01")]
@@ -153,7 +153,7 @@ def test_cscv_rejects_too_few_observations() -> None:
 )
 def test_cscv_rejects_invalid_returns(returns: list[float], message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        cscv(returns, n_blocks=4)
+        cscv(np.column_stack([returns, np.arange(len(returns))]), n_blocks=4)
 
 
 @pytest.mark.parametrize(
@@ -161,11 +161,11 @@ def test_cscv_rejects_invalid_returns(returns: list[float], message: str) -> Non
     [
         ("median", "must be 'sharpe' or a callable"),
         (lambda sample: np.ones(3), "one per trial"),
-        (lambda sample: np.array([np.nan]), "finite real scores"),
+        (lambda sample: np.array([np.nan, 0]), "finite real scores"),
     ],
 )
 def test_cscv_rejects_invalid_metrics(
     metric: str | Callable[[np.ndarray], np.ndarray], message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        cscv(np.arange(4), n_blocks=4, metric=metric)
+        cscv(np.arange(8).reshape(4, 2), n_blocks=4, metric=metric)

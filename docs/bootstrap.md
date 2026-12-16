@@ -89,6 +89,25 @@ that trial, using the bootstrap maximum over the ordered suffix for each
 probability. A p-value or a discovery concerns the supplied family of
 trials and the given benchmark.
 
+## Conventions for finite resamples
+
+Let `B` be the number of draws and `k` the number at least as extreme as
+the observed statistic. The reported values depend on the procedure.
+
+- **White's Reality Check** reports `k / B` using the bootstrap maximum.
+  Ties count, and the result can be zero.
+- **[Random-trade null](nulls.md)** reports `(k + 1) / (B + 1)`.
+  This includes ties within floating-point tolerance. Its separate
+  `share_better` statistic counts only strictly better draws.
+- **StepM** uses an empirical critical value at each step. It takes the
+  `1 - alpha` quantile of the bootstrap maxima for the remaining hypotheses
+  using NumPy's `inverted_cdf` method. An observed statistic must exceed
+  the cutoff to be rejected.
+
+For example, with 999 draws and no exceedances or ties, the Reality Check
+reports 0 and the random-trade null reports 0.001. The difference in the
+minimum reportable value follows from the counting convention.
+
 ## Short samples
 
 All three tests are asymptotic. With few periods they reject a true null far

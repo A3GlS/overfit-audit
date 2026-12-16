@@ -11,69 +11,69 @@ normal distribution.
 
 ## Formulas
 
-For $T$ per-period returns $r_1, \dots, r_T$ with sample mean $\bar r$, sample
-standard deviation $s$ (`ddof=1`), skewness $\hat\gamma_3$, and Pearson
-kurtosis $\hat\gamma_4$:
+For $`T`$ per-period returns $`r_1, \dots, r_T`$ with sample mean $`\bar r`$, sample
+standard deviation $`s`$ (`ddof=1`), skewness $`\hat\gamma_3`$, and Pearson
+kurtosis $`\hat\gamma_4`$:
 
 - **Per-period Sharpe ratio** (`sharpe_ratio`):
 
-  $$
+  ```math
   \widehat{\mathrm{SR}} = \frac{\bar r}{s}.
-  $$
+  ```
 
 - **Asymptotic standard error** (`sharpe_std_error`, Mertens 2002):
 
-  $$
+  ```math
   \widehat{\sigma}(\widehat{\mathrm{SR}}) =
   \sqrt{\frac{1 - \hat\gamma_3 \widehat{\mathrm{SR}} + \frac{\hat\gamma_4 - 1}{4}\widehat{\mathrm{SR}}^2}{T - 1}}.
-  $$
+  ```
 
 - **Probabilistic Sharpe ratio** (`psr_from_stats`, `probabilistic_sharpe_ratio`):
 
-  $$
+  ```math
   \mathrm{PSR}(\mathrm{SR}^*) =
-  \Phi\!\left(\frac{\widehat{\mathrm{SR}} - \mathrm{SR}^*}{\widehat{\sigma}(\widehat{\mathrm{SR}})}\right),
-  $$
+  \Phi\left(\frac{\widehat{\mathrm{SR}} - \mathrm{SR}^*}{\widehat{\sigma}(\widehat{\mathrm{SR}})}\right),
+  ```
 
-  where $\Phi$ is the standard normal CDF.
+  where $`\Phi`$ is the standard normal CDF.
 
-- **Minimum track record length** (`min_track_record_length`): smallest $T$ for
-  which $\mathrm{PSR}(\mathrm{SR}^*) \ge 1 - \alpha$ ($0 < \alpha < 0.5$):
+- **Minimum track record length** (`min_track_record_length`): smallest $`T`$ for
+  which $`\mathrm{PSR}(\mathrm{SR}^*) \ge 1 - \alpha`$ ($`0 < \alpha < 0.5`$):
 
-  $$
+  ```math
   \mathrm{MinTRL} =
   1 + \left(1 - \hat\gamma_3 \widehat{\mathrm{SR}} + \frac{\hat\gamma_4 - 1}{4}\widehat{\mathrm{SR}}^2\right)
   \left(\frac{z_{1-\alpha}}{\widehat{\mathrm{SR}} - \mathrm{SR}^*}\right)^2.
-  $$
+  ```
 
-  Returns `inf` when $\widehat{\mathrm{SR}} \le \mathrm{SR}^*$.
+  Returns `inf` when $`\widehat{\mathrm{SR}} \le \mathrm{SR}^*`$.
 
 - **Expected maximum Sharpe under no skill** (`expected_max_standard_normal`,
   `expected_max_sharpe`):
 
-  $$
+  ```math
   \mathrm{SR}_0 = \mu_{\mathrm{SR}} + \sqrt{V(\widehat{\mathrm{SR}})}\, E[\max_{1 \le k \le N} Z_k],
   \qquad Z_k \stackrel{\text{iid}}{\sim} \mathcal{N}(0, 1).
-  $$
+  ```
 
-  `method="exact"` (default) computes $E[\max Z_k]$ by numerical integration
-  and is exact for any real $N \ge 1$. `method="approx"` uses the
+  `method="exact"` (default) computes $`E[\max Z_k]`$ by numerical integration
+  and is exact for any real $`N \ge 1`$. `method="approx"` uses the
   Euler-Mascheroni closed-form approximation from Bailey and Lopez de Prado
   (2014):
 
-  $$
+  ```math
   E[\max_{1 \le k \le N} Z_k] \approx (1 - \gamma)\,\Phi^{-1}(1 - 1/N) + \gamma\,\Phi^{-1}(1 - 1/(Ne)).
-  $$
+  ```
 
 - **Deflated Sharpe ratio** (`dsr_from_stats`, `deflated_sharpe_ratio`):
 
-  $$
+  ```math
   \mathrm{DSR} = \mathrm{PSR}(\mathrm{SR}_0).
-  $$
+  ```
 
 - **Unit conversion**: `annualise(sr, periods_per_year)` multiplies by
-  $\sqrt{\text{periods\_per\_year}}$; `deannualise(sr, periods_per_year)`
-  divides by $\sqrt{\text{periods\_per\_year}}$.
+  $`\sqrt{\text{periods per year}}`$; `deannualise(sr, periods_per_year)`
+  divides by $`\sqrt{\text{periods per year}}`$.
 
 ## Pitfalls
 
@@ -89,10 +89,10 @@ kurtosis $\hat\gamma_4$:
   for strongly autocorrelated returns, pair DSR with the stationary-bootstrap
   tests in `overfit_audit.bootstrap`.
 - **Other PSR/DSR variants**: these functions follow the 2012 and 2014 papers
-  (variance term at the observed Sharpe ratio, divided by $T - 1$, IID). Later
-  variants evaluate the variance term at the benchmark, divide by $T$, adjust for
+  (variance term at the observed Sharpe ratio, divided by $`T - 1`$, IID). Later
+  variants evaluate the variance term at the benchmark, divide by $`T`$, adjust for
   autocorrelation and scale the DSR standard error by the standard deviation of
-  the maximum of $N$ standard normals, so their DSR can differ by 0.1 or more.
+  the maximum of $`N`$ standard normals, so their DSR can differ by 0.1 or more.
 
 ## References
 

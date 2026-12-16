@@ -107,9 +107,11 @@ def _resolve_selected(
         idx = int(np.argmax(sharpe_values))
         return idx, trial_names[idx]
 
-    is_int_index = isinstance(selected, (int, np.integer)) and not isinstance(
-        selected, (bool, np.bool_)
-    )
+    if isinstance(selected, (int, np.integer)) and not isinstance(selected, (bool, np.bool_)):
+        idx = int(selected)
+        if 0 <= idx < n_cols:
+            return idx, trial_names[idx]
+        raise ValueError(f"selected index {idx} is out of range for {n_cols} trial(s)")
 
     if isinstance(returns, pd.DataFrame):
         matches = [
@@ -117,7 +119,7 @@ def _resolve_selected(
             for i, name in enumerate(trial_names)
             if type(name) is type(selected) and name == selected
         ]
-        if not matches and not is_int_index:
+        if not matches:
             matches = [i for i, name in enumerate(trial_names) if name == selected]
         if len(matches) == 1:
             idx = matches[0]
@@ -127,18 +129,7 @@ def _resolve_selected(
                 f"selected column {selected!r} appears multiple times; "
                 "use unique column names or pass a column index"
             )
-        if isinstance(selected, (int, np.integer)) and not isinstance(selected, (bool, np.bool_)):
-            idx = int(selected)
-            if 0 <= idx < n_cols:
-                return idx, trial_names[idx]
-            raise ValueError(f"selected index {idx} is out of range for {n_cols} trial(s)")
         raise ValueError(f"selected trial {selected!r} not found in returns columns")
-
-    if isinstance(selected, (int, np.integer)) and not isinstance(selected, (bool, np.bool_)):
-        idx = int(selected)
-        if 0 <= idx < n_cols:
-            return idx, trial_names[idx]
-        raise ValueError(f"selected index {idx} is out of range for {n_cols} trial(s)")
 
     matches = [i for i, name in enumerate(trial_names) if name == selected]
     if len(matches) == 1:
@@ -456,9 +447,10 @@ def audit(
         Per-period returns in chronological order, shape ``(T, N)`` (or ``(T,)``
         for one trial). DataFrame column labels are preserved as trial names.
     selected : Hashable or int, optional
-        Column label or zero-based integer index of the chosen trial. Defaults
-        to the column with the highest per-period Sharpe ratio (ties broken by
-        lowest column index).
+        Zero-based column position for integer values, even when the
+        DataFrame has integer labels. Other values select by column label.
+        Defaults to the column with the highest per-period Sharpe ratio (ties
+        broken by lowest column index).
     benchmark : float or array-like, default 0.0
         Per-period benchmark return passed to Reality Check, SPA, and StepM
         (scalar or length-``T`` series).
