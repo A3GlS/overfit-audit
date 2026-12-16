@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-16
+
+### Added
+
+- Add a runnable offline Freqtrade Hyperopt audit example with sample exports and documentation.
+- Make first contribution steps easier to find and show the effective number of trials in the quick start.
+
 ### Fixed
 
 - Reject boolean `total_profit` values when using the hyperopt profit fallback.
@@ -102,7 +109,8 @@ First public release.
 - Module documentation under `docs/`, quick-start example
   `examples/quickstart.py`, `CONTRIBUTING.md`, and `CITATION.cff`.
 
-[Unreleased]: https://github.com/javadzareei/overfit-audit/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/javadzareei/overfit-audit/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.2
 [0.2.1]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.0
 [0.1.0]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.1.0
