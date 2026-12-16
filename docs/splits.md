@@ -15,15 +15,15 @@ places each test window after its training window. All sizes are in rows.
 training windows advance with the test window and have a fixed nominal size
 of `train_size` before purging.
 
-For split number $j$ starting at zero, the test start is
-$t_j = \mathrm{train\_size} + j\,\mathrm{step}$. The test window contains
-positions in $[t_j, t_j + \mathrm{test\_size})$. Training begins at zero
-for anchored windows or at $j\,\mathrm{step}$ for rolling windows, and
-ends before $t_j - \mathrm{purge}$. Purging can leave a window with no
+For split number $`j`$ starting at zero, the test start is
+$`t_j = \text{train size} + j\,\mathrm{step}`$. The test window contains
+positions in $`[t_j, t_j + \text{test size})`$. Training begins at zero
+for anchored windows or at $`j\,\mathrm{step}`$ for rolling windows, and
+ends before $`t_j - \mathrm{purge}`$. Purging can leave a window with no
 training rows. Only complete test windows are yielded.
 
-For $T$ observations, `get_n_splits(X)` returns
-$\max(0, 1 + \lfloor(T - \mathrm{train\_size} - \mathrm{test\_size}) / \mathrm{step}\rfloor)$.
+For $`T`$ observations, `get_n_splits(X)` returns
+$`\max(0, 1 + \lfloor(T - \text{train size} - \text{test size}) / \mathrm{step}\rfloor)`$.
 A step shorter than the test size makes adjacent test windows overlap. A
 longer step leaves some rows untested.
 
@@ -41,19 +41,19 @@ train_idx, test_idx = next(cv.split(data))
 ## Combinatorial purged splits
 
 `CombinatorialPurgedKFold(n_groups=6, n_test_groups=2, purge=0, embargo=0)`
-divides $T$ rows into $N$ chronological groups of as equal a size as possible.
-The first $T \bmod N$ groups receive one extra row. Each split tests one of
-the $\binom{N}{k}$ combinations of $k$ test groups. `get_n_splits()` returns
+divides $`T`$ rows into $`N`$ chronological groups of as equal a size as possible.
+The first $`T \bmod N`$ groups receive one extra row. Each split tests one of
+the $`\binom{N}{k}`$ combinations of $`k`$ test groups. `get_n_splits()` returns
 this count without requiring `X`.
 
-For a test group with row bounds $[a,b)$, the splitter excludes the rows in
-$[a - \mathrm{purge}, b + \mathrm{embargo})$ from training, clipped to the
+For a test group with row bounds $`[a,b)`$, the splitter excludes the rows in
+$`[a - \mathrm{purge}, b + \mathrm{embargo})`$ from training, clipped to the
 available positions. `purge` specifies the rows before each test group and
 `embargo` specifies the rows after it. Exclusions from multiple test groups
 are combined. Large gaps can leave a split with no training rows.
 
-Each group appears in $\phi = \binom{N-1}{k-1} = (k/N)\binom{N}{k}$ splits.
-`paths(T)` assigns the $j$th such occurrence of every group to path $j$, in
+Each group appears in $`\phi = \binom{N-1}{k-1} = (k/N)\binom{N}{k}`$ splits.
+`paths(T)` assigns occurrence $`j`$ of every group to path $`j`$, in
 split order. Each path lists `(split_index, test_idx)` pairs in chronological
 group order and covers each row once. `split_index` is the zero-based index of
 the split whose fitted model supplies the out-of-sample values for `test_idx`.

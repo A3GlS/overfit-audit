@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+### Changed
+
+- **Migration:** integers passed to `audit(selected=...)` now always mean a
+  zero-based position, even when the DataFrame has integer labels. If your
+  code previously selected by an integer label, pass that column's position
+  explicitly or rename it to a unique non-integer label before selecting it. (#28)
+- **Migration:** direct `cscv` calls now require at least two trial columns.
+  Guard single-trial inputs before calling it, or use `audit`, which already
+  skips PBO for one trial. (#30)
+- `effective_n` warns when used with multiple trials and only two periods,
+  while retaining both methods' previous numerical results. (#30)
+
+### Documentation
+
+- Explain the finite-resampling conventions used by Reality Check, StepM, and
+  the random-trade null. (#27)
+- Fix GitHub math formatting in the Sharpe, split, and trial guides. (#29)
+
 ## [0.2.2] - 2026-12-16
 
 ### Added
@@ -109,7 +129,8 @@ First public release.
 - Module documentation under `docs/`, quick-start example
   `examples/quickstart.py`, `CONTRIBUTING.md`, and `CITATION.cff`.
 
-[Unreleased]: https://github.com/javadzareei/overfit-audit/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/javadzareei/overfit-audit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.3.0
 [0.2.2]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.2
 [0.2.1]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/javadzareei/overfit-audit/releases/tag/v0.2.0

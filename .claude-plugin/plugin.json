@@ -1,6 +1,6 @@
 {
   "name": "overfit-audit",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Statistical checks for backtest overfitting and look-ahead bias in trading strategies.",
   "author": {
     "name": "javadzareei",

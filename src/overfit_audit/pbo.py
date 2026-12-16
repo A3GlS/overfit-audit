@@ -179,8 +179,8 @@ def cscv(
     Parameters
     ----------
     returns : array_like or pandas.DataFrame
-        Periods by trials, with rows in chronological order. A 1-D input
-        supplies one trial. DataFrame column labels become trial names.
+        Periods by trials, with rows in chronological order and at least
+        two trial columns. DataFrame column labels become trial names.
     n_blocks : int, default=16
         Even number of contiguous blocks, at least four and at most the
         number of periods. The oldest remainder rows are dropped.
@@ -213,6 +213,8 @@ def cscv(
     n_blocks = int(n_blocks)
     values = as_returns_2d(returns, min_obs=n_blocks)
     n_obs, n_trials = values.shape
+    if n_trials < 2:
+        raise ValueError("CSCV needs at least two trials to compare")
     rows_dropped = n_obs % n_blocks
     retained = values[rows_dropped:]
     if np.any(np.all(retained == retained[0], axis=0)):

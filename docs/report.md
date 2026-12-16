@@ -10,7 +10,10 @@ and returns a frozen `AuditReport`.
   returns in chronological order, or a 1-D series for a single trial. DataFrame
   column labels are kept as trial names; otherwise columns are named
   `"trial_0"`, `"trial_1"`, ...
-- `selected`: column label or zero-based integer index of the chosen trial.
+- `selected`: a zero-based position for integers, even if the DataFrame has
+  integer labels. Other values select by label. For columns `[2, 0, 1]`,
+  `selected=0` selects the first column (labelled `2`); use `selected=1` to
+  select the column labelled `0`.
   Defaults to the column with the highest per-period Sharpe ratio (ties broken
   by lowest column index).
 - `benchmark`: scalar or length-`T` benchmark return series passed to White's
