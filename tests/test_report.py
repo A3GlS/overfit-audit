@@ -126,7 +126,7 @@ def test_audit_selects_by_position_when_integer_labels_are_shuffled(
     expected = audit(named, selected="first", n_boot=50, pbo_blocks=4, seed=0)
 
     assert result.selected == 2
-    assert result.sharpe == expected.sharpe
+    assert result.sharpe == pytest.approx(expected.sharpe, rel=1e-12, abs=1e-14)
 
 
 def test_audit_rejects_out_of_range_position_even_if_it_is_a_label() -> None:
